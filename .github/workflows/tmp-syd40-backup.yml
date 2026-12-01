@@ -1,0 +1,29 @@
+name: tmp-syd40-backup
+on:
+  workflow_dispatch:
+
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create snapshot
+        run: |
+          RESP=$(curl -s -X POST "https://api.vultr.com/v2/snapshots" \
+            -H "Authorization: Bearer ${{ secrets.VULTR_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{"instance_id":"ecdfb0bb-9a98-4916-b8fc-7be626561eef","description":"backup-syd-node40-aws.southeast2-20261201"}')
+          echo "$RESP"
+          SNAP_ID=$(echo "$RESP" | jq -r '.snapshot.id')
+          echo "SNAP_ID=$SNAP_ID" >> "$GITHUB_ENV"
+          if [ -z "$SNAP_ID" ] || [ "$SNAP_ID" = "null" ]; then echo "CREATE_FAILED"; exit 1; fi
+      - name: Wait for snapshot complete
+        run: |
+          for i in $(seq 1 60); do
+            ST=$(curl -s "https://api.vultr.com/v2/snapshots/${{ env.SNAP_ID }}" \
+              -H "Authorization: Bearer ${{ secrets.VULTR_API_KEY }}" | jq -r '.snapshot.status')
+            echo "poll $i: $ST"
+            if [ "$ST" = "complete" ]; then echo "SNAPSHOT_DONE ${{ env.SNAP_ID }}"; exit 0; fi
+            if [ "$ST" = "failed" ] || [ "$ST" = "null" ]; then echo "SNAPSHOT_FAILED"; exit 1; fi
+            sleep 20
+          done
+          echo "TIMEOUT"; exit 1
