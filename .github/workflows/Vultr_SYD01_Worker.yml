@@ -1,7 +1,8 @@
 name: Vultr_SYD01_Worker
 on:
-  schedule:
-    - cron: '30 */3 * * *' # 每3小时执行一次（与AWS workflow错峰）
+  # 2026-12-01 停用：syd-node40 节点退役（用户本月起不再使用），防止自动重建产生计费
+  # schedule:
+  #   - cron: '30 */3 * * *' # 每3小时执行一次（与AWS workflow错峰）
   workflow_dispatch:
     inputs:
       force:
